@@ -203,6 +203,27 @@
       border-radius: 10px;
       font-size: 13px; color: #34d399;
     }
+    /* Notification status */
+    .notif-section { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+    .notif-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 12px; text-align: left;
+      transition: all 0.4s;
+    }
+    .notif-item.sending { border-color: rgba(6,182,212,0.3); background: rgba(6,182,212,0.05); }
+    .notif-item.sent    { border-color: rgba(16,185,129,0.35); background: rgba(16,185,129,0.07); }
+    .notif-item.failed  { border-color: rgba(239,68,68,0.3); background: rgba(239,68,68,0.05); }
+    .notif-icon { font-size: 20px; flex-shrink: 0; }
+    .notif-info { flex: 1; }
+    .notif-title { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.8); }
+    .notif-sub   { font-size: 11px; color: rgba(255,255,255,0.35); margin-top: 2px; }
+    .notif-status { font-size: 12px; font-weight: 600; }
+    .notif-status.sending { color: #22d3ee; }
+    .notif-status.sent    { color: #34d399; }
+    .notif-status.failed  { color: #f87171; }
   </style>
 </head>
 
@@ -326,7 +347,28 @@
       <div class="verified-item">📱 <span id="successPhone"></span></div>
       <div class="verified-item">✉️ <span id="successEmail"></span></div>
     </div>
-    <button class="btn btn-primary" style="margin-top:24px;" onclick="location.reload()">Continue →</button>
+
+    <!-- Notification sending status -->
+    <div class="notif-section">
+      <div class="notif-item sending" id="notifSMS">
+        <div class="notif-icon">📱</div>
+        <div class="notif-info">
+          <div class="notif-title">Welcome SMS</div>
+          <div class="notif-sub" id="notifSMSSub">Sending to +91 ...</div>
+        </div>
+        <div class="notif-status sending" id="notifSMSStatus"><span class="spinner" style="width:12px;height:12px;margin:0;"></span></div>
+      </div>
+      <div class="notif-item sending" id="notifEmail">
+        <div class="notif-icon">✉️</div>
+        <div class="notif-info">
+          <div class="notif-title">Welcome Email</div>
+          <div class="notif-sub" id="notifEmailSub">Sending to ...</div>
+        </div>
+        <div class="notif-status sending" id="notifEmailStatus"><span class="spinner" style="width:12px;height:12px;margin:0;"></span></div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" style="margin-top:20px;" onclick="location.reload()">Continue →</button>
   </div>
 
 </div>
@@ -615,7 +657,6 @@
 
   // ── Success ────────────────────────────────────────────────────
   function showSuccess() {
-    // Update step indicator to done
     document.getElementById('step2').classList.remove('active'); document.getElementById('step2').classList.add('done');
     document.getElementById('dot2').textContent = '✓';
     document.getElementById('line2').classList.add('done');
@@ -625,8 +666,92 @@
     document.getElementById('successName').textContent  = savedName;
     document.getElementById('successPhone').textContent = '+91 ' + savedMobile + ' verified';
     document.getElementById('successEmail').textContent = savedEmail + ' verified';
+
+    // Pre-fill notification sub-labels
+    document.getElementById('notifSMSSub').textContent   = 'Sending to +91 ' + savedMobile;
+    document.getElementById('notifEmailSub').textContent = 'Sending to ' + savedEmail;
+
     document.getElementById('formSection').style.display = 'none';
     document.getElementById('successScreen').classList.add('show');
+
+    // Send welcome notifications
+    sendWelcomeSMS();
+    sendWelcomeEmail();
+  }
+
+  // ── Welcome SMS via MSG91 Flow API ────────────────────────────
+  async function sendWelcomeSMS() {
+    const smsEl     = document.getElementById('notifSMS');
+    const statusEl  = document.getElementById('notifSMSStatus');
+
+    try {
+      const res = await fetch('https://api.msg91.com/api/v5/flow/', {
+        method: 'POST',
+        headers: {
+          'authkey': '506650AvGhzLnfiK0i69d53410P1',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          template_id: 'YOUR_SMS_TEMPLATE_ID',   // ← set in MSG91 Flow
+          short_url: '0',
+          mobiles: '91' + savedMobile,
+          name: savedName
+        })
+      });
+      const data = await res.json();
+      console.log('Welcome SMS response:', data);
+
+      if (data.type === 'success') {
+        smsEl.classList.replace('sending', 'sent');
+        statusEl.className = 'notif-status sent';
+        statusEl.textContent = '✓ Sent';
+      } else {
+        throw new Error(data.message || 'Failed');
+      }
+    } catch (e) {
+      console.warn('SMS notification error:', e.message);
+      smsEl.classList.replace('sending', 'failed');
+      statusEl.className = 'notif-status failed';
+      statusEl.textContent = '✗ ' + (e.message.includes('fetch') ? 'Need backend' : e.message);
+    }
+  }
+
+  // ── Welcome Email via MSG91 Email API ────────────────────────
+  async function sendWelcomeEmail() {
+    const emlEl    = document.getElementById('notifEmail');
+    const statusEl = document.getElementById('notifEmailStatus');
+
+    try {
+      const res = await fetch('https://api.msg91.com/api/v5/email/send', {
+        method: 'POST',
+        headers: {
+          'authkey': '506650AvGhzLnfiK0i69d53410P1',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          recipients: [{ to: [{ email: savedEmail, name: savedName }] }],
+          from: { email: 'no-reply@yourdomain.com', name: 'Your App' },
+          domain: 'yourdomain.com',
+          template_id: 'YOUR_EMAIL_TEMPLATE_ID',   // ← set in MSG91 Email
+          subject: 'Account Created Successfully!'
+        })
+      });
+      const data = await res.json();
+      console.log('Welcome Email response:', data);
+
+      if (data.message === 'success' || data.status === 'success') {
+        emlEl.classList.replace('sending', 'sent');
+        statusEl.className = 'notif-status sent';
+        statusEl.textContent = '✓ Sent';
+      } else {
+        throw new Error(data.message || 'Failed');
+      }
+    } catch (e) {
+      console.warn('Email notification error:', e.message);
+      emlEl.classList.replace('sending', 'failed');
+      statusEl.className = 'notif-status failed';
+      statusEl.textContent = '✗ ' + (e.message.includes('fetch') ? 'Need backend' : e.message);
+    }
   }
 </script>
 </body>
