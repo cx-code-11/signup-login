@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>MSG91 OTP Test</title>
+</head>
+
+<body>
+
+    <h2>Test OTP</h2>
+
+    <!-- Enter number WITHOUT country code, e.g. 9876543210 -->
+    <input type="text" id="mobile" placeholder="Enter Mobile (10 digits, no country code)" style="width:300px">
+    <br><br>
+    <button onclick="sendOTP()">Send OTP</button>
+
+    <!-- Debug output -->
+    <pre id="debug" style="background:#f0f0f0; padding:10px; margin-top:20px; white-space:pre-wrap;"></pre>
+
+    <script>
+        function log(msg) {
+            document.getElementById("debug").textContent += msg + "\n";
+            console.log(msg);
+        }
+
+        function sendOTP() {
+            var mobile = document.getElementById("mobile").value.trim();
+
+            // ✅ Always prefix with country code for India
+            var identifier = "91" + mobile;
+
+            log("Sending OTP to: " + identifier);
+            log("Widget ID: 36646770474f393133323537");
+
+            var configuration = {
+                widgetId: "36646770474f393133323537",
+                tokenAuth: "506650T0XiHpQZa69d53318P1",
+                identifier: identifier,
+                exposeMethods: true,
+
+                success: function (data) {
+                    log("SUCCESS ✅: " + JSON.stringify(data));
+                    alert("OTP Sent / Verified Successfully!\n\n" + JSON.stringify(data, null, 2));
+                },
+
+                failure: function (error) {
+                    log("FAILURE ❌: " + JSON.stringify(error));
+                    alert("OTP Failed!\n\nError details:\n" + JSON.stringify(error, null, 2));
+                }
+            };
+
+            if (window.initSendOTP) {
+                log("Calling initSendOTP...");
+                window.initSendOTP(configuration);
+            } else {
+                log("ERROR: MSG91 script not loaded yet!");
+                alert("MSG91 not loaded. Try again in a moment.");
+            }
+        }
+    </script>
+
+    <script>
+        (function () {
+            var s = document.createElement("script");
+            s.src = "https://verify.msg91.com/otp-provider.js";
+            s.onload = function () {
+                console.log("MSG91 Loaded ✅");
+                document.getElementById("debug").textContent += "MSG91 script loaded ✅\n";
+            };
+            s.onerror = function () {
+                console.error("MSG91 script FAILED to load");
+                document.getElementById("debug").textContent += "MSG91 script FAILED to load ❌\n";
+            };
+            document.head.appendChild(s);
+        })();
+    </script>
+
+</body>
+
+</html>

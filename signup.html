@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Create Account</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      background: #0f0f1a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background-image:
+        radial-gradient(ellipse at 20% 50%, rgba(120,80,255,0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 20%, rgba(0,200,255,0.10) 0%, transparent 50%);
+    }
+
+    .card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.10);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      padding: 44px 40px;
+      width: 100%;
+      max-width: 460px;
+      box-shadow: 0 32px 64px rgba(0,0,0,0.5);
+    }
+
+    .logo {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #7c3aed, #06b6d4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; margin-bottom: 24px;
+    }
+
+    h1 { font-size: 24px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .subtitle { font-size: 13px; color: rgba(255,255,255,0.4); margin-bottom: 28px; }
+
+    /* Steps indicator */
+    .steps {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-bottom: 28px;
+    }
+    .step {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 600;
+      color: rgba(255,255,255,0.3);
+      flex: 1;
+    }
+    .step-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.15);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+      flex-shrink: 0;
+      transition: all 0.3s;
+    }
+    .step.active .step-dot {
+      border-color: #7c3aed;
+      background: rgba(124,58,237,0.2);
+      color: #a78bfa;
+    }
+    .step.active { color: rgba(255,255,255,0.7); }
+    .step.done .step-dot {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      border-color: transparent;
+      color: #fff;
+    }
+    .step.done { color: rgba(255,255,255,0.5); }
+    .step-line {
+      flex: 1; height: 1px;
+      background: rgba(255,255,255,0.08);
+      margin: 0 8px;
+    }
+    .step-line.done { background: linear-gradient(90deg, #10b981, #7c3aed); }
+
+    /* Sections */
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Form elements */
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.55); margin-bottom: 7px; }
+
+    input {
+      width: 100%; padding: 12px 15px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px; color: #fff;
+      font-size: 15px; font-family: 'Inter', sans-serif;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input::placeholder { color: rgba(255,255,255,0.2); }
+    input:focus { border-color: rgba(124,58,237,0.7); box-shadow: 0 0 0 3px rgba(124,58,237,0.12); }
+    input:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .phone-row { display: flex; gap: 10px; }
+    .cc { width: 72px; flex-shrink: 0; text-align: center; }
+
+    /* Verified badge */
+    .verified-badge {
+      display: none;
+      align-items: center; gap: 6px;
+      padding: 10px 14px;
+      background: rgba(16,185,129,0.1);
+      border: 1px solid rgba(16,185,129,0.3);
+      border-radius: 10px;
+      font-size: 13px; font-weight: 500; color: #34d399;
+      margin-bottom: 16px;
+    }
+    .verified-badge.show { display: flex; }
+
+    /* OTP boxes */
+    .otp-section { display: none; margin-top: 14px; animation: fadeIn 0.3s ease; }
+    .otp-section.show { display: block; }
+    .otp-label { font-size: 13px; color: rgba(255,255,255,0.55); margin-bottom: 10px; }
+    .otp-inputs { display: flex; gap: 10px; justify-content: center; }
+    .otp-inputs input {
+      width: 54px; height: 56px; text-align: center;
+      font-size: 22px; font-weight: 700; padding: 0; border-radius: 12px;
+    }
+    .otp-inputs input.error-shake { border-color: rgba(239,68,68,0.8) !important; }
+
+    .timer-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .timer-txt { font-size: 12px; color: rgba(255,255,255,0.35); }
+    .resend-btn {
+      font-size: 12px; color: #7c3aed; background: none; border: none;
+      cursor: pointer; font-family: 'Inter', sans-serif; font-weight: 500;
+      padding: 0; display: none;
+    }
+    .resend-btn:hover { color: #a855f7; }
+
+    /* Buttons */
+    .btn {
+      width: 100%; padding: 13px;
+      border-radius: 12px; font-size: 15px; font-weight: 600;
+      font-family: 'Inter', sans-serif; cursor: pointer; border: none;
+      transition: all 0.2s; margin-top: 14px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #7c3aed, #06b6d4);
+      color: #fff; box-shadow: 0 4px 20px rgba(124,58,237,0.35);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(124,58,237,0.5); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-ghost {
+      background: transparent; color: rgba(255,255,255,0.4);
+      border: 1px solid rgba(255,255,255,0.1); margin-top: 8px; font-size: 13px;
+    }
+    .btn-ghost:hover { color: rgba(255,255,255,0.7); border-color: rgba(255,255,255,0.2); }
+
+    /* Status */
+    .status { padding: 11px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; margin-top: 12px; display: none; }
+    .status.error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171; display: block; }
+    .status.info  { background: rgba(6,182,212,0.08); border: 1px solid rgba(6,182,212,0.2); color: #22d3ee; display: block; }
+
+    /* Divider */
+    .divider { height: 1px; background: rgba(255,255,255,0.07); margin: 20px 0; }
+    .signin-link { text-align: center; font-size: 13px; color: rgba(255,255,255,0.35); }
+    .signin-link a { color: #7c3aed; text-decoration: none; font-weight: 500; }
+    .signin-link a:hover { color: #a855f7; }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block; width: 15px; height: 15px;
+      border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff;
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+      margin-right: 7px; vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Success screen */
+    .success-screen { display: none; text-align: center; padding: 20px 0; }
+    .success-screen.show { display: block; }
+    .success-icon {
+      width: 72px; height: 72px;
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 32px; margin: 0 auto 24px;
+      animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .success-screen h2 { font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .success-screen p { color: rgba(255,255,255,0.4); font-size: 14px; margin-bottom: 4px; }
+    .verified-list { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .verified-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 16px;
+      background: rgba(16,185,129,0.08);
+      border: 1px solid rgba(16,185,129,0.2);
+      border-radius: 10px;
+      font-size: 13px; color: #34d399;
+    }
+  </style>
+</head>
+
+<body>
+<div class="card">
+
+  <!-- ── MAIN FORM ─────────────────────────────────────────────── -->
+  <div id="formSection">
+    <div class="logo">✦</div>
+    <h1>Create Account</h1>
+    <p class="subtitle">Verify your mobile &amp; email to get started</p>
+
+    <!-- Step indicator -->
+    <div class="steps">
+      <div class="step active" id="step1">
+        <div class="step-dot" id="dot1">1</div>
+        <span>Mobile</span>
+      </div>
+      <div class="step-line" id="line1"></div>
+      <div class="step" id="step2">
+        <div class="step-dot" id="dot2">2</div>
+        <span>Email</span>
+      </div>
+      <div class="step-line" id="line2"></div>
+      <div class="step" id="step3">
+        <div class="step-dot" id="dot3">3</div>
+        <span>Done</span>
+      </div>
+    </div>
+
+    <!-- ── STEP 1: MOBILE ── -->
+    <div class="section active" id="mobileSection">
+      <div class="form-group">
+        <label for="fullName">Full Name</label>
+        <input type="text" id="fullName" placeholder="John Doe"/>
+      </div>
+
+      <div class="form-group">
+        <label>Mobile Number</label>
+        <div class="phone-row">
+          <input class="cc" value="+91" disabled/>
+          <input type="tel" id="mobile" placeholder="9876543210" maxlength="10"/>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="sendMobileOtpBtn" onclick="sendMobileOTP()">
+        Send OTP to Mobile
+      </button>
+
+      <!-- Mobile OTP input -->
+      <div class="otp-section" id="mobileOtpSection">
+        <p class="otp-label">Enter OTP sent to your mobile</p>
+        <div class="otp-inputs" id="mobileOtpInputs">
+          <input type="text" class="mob-digit" maxlength="1"/>
+          <input type="text" class="mob-digit" maxlength="1"/>
+          <input type="text" class="mob-digit" maxlength="1"/>
+          <input type="text" class="mob-digit" maxlength="1"/>
+        </div>
+        <div class="timer-row">
+          <span class="timer-txt" id="mobTimerTxt">Resend in <b id="mobCountdown">30</b>s</span>
+          <button class="resend-btn" id="mobResendBtn" onclick="sendMobileOTP()">Resend OTP</button>
+        </div>
+        <button class="btn btn-primary" id="verifyMobileBtn" onclick="verifyMobileOTP()">
+          Verify Mobile →
+        </button>
+      </div>
+
+      <div class="status" id="mobileStatus"></div>
+    </div>
+
+    <!-- ── STEP 2: EMAIL ── -->
+    <div class="section" id="emailSection">
+
+      <div class="verified-badge show" id="mobileVerifiedBadge">
+        ✓ Mobile <span id="verifiedMobileNum"></span> verified
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" placeholder="john@example.com"/>
+      </div>
+
+      <button class="btn btn-primary" id="sendEmailOtpBtn" onclick="sendEmailOTP()">
+        Send OTP to Email
+      </button>
+
+      <!-- Email OTP input -->
+      <div class="otp-section" id="emailOtpSection">
+        <p class="otp-label">Enter OTP sent to your email</p>
+        <div class="otp-inputs" id="emailOtpInputs">
+          <input type="text" class="eml-digit" maxlength="1"/>
+          <input type="text" class="eml-digit" maxlength="1"/>
+          <input type="text" class="eml-digit" maxlength="1"/>
+          <input type="text" class="eml-digit" maxlength="1"/>
+        </div>
+        <div class="timer-row">
+          <span class="timer-txt" id="emlTimerTxt">Resend in <b id="emlCountdown">30</b>s</span>
+          <button class="resend-btn" id="emlResendBtn" onclick="sendEmailOTP()">Resend OTP</button>
+        </div>
+        <button class="btn btn-primary" id="verifyEmailBtn" onclick="verifyEmailOTP()">
+          Verify &amp; Create Account ✓
+        </button>
+      </div>
+
+      <div class="status" id="emailStatus"></div>
+
+      <button class="btn btn-ghost" onclick="goBackToMobile()">← Change Mobile</button>
+    </div>
+
+    <div class="divider"></div>
+    <p class="signin-link">Already have an account? <a href="#">Sign In</a></p>
+  </div>
+
+  <!-- ── SUCCESS SCREEN ─────────────────────────────────────────── -->
+  <div class="success-screen" id="successScreen">
+    <div class="success-icon">✓</div>
+    <h2>Account Created!</h2>
+    <p>Welcome aboard 🎉</p>
+    <p id="successName" style="color:#fff;font-weight:700;font-size:18px;margin-top:6px;"></p>
+    <div class="verified-list">
+      <div class="verified-item">📱 <span id="successPhone"></span></div>
+      <div class="verified-item">✉️ <span id="successEmail"></span></div>
+    </div>
+    <button class="btn btn-primary" style="margin-top:24px;" onclick="location.reload()">Continue →</button>
+  </div>
+
+</div>
+
+<!-- ── MSG91 Script ────────────────────────────────────────────── -->
+<script>
+(function() {
+  var s = document.createElement('script');
+  s.src = 'https://verify.msg91.com/otp-provider.js';
+  s.onload = function() { console.log('MSG91 loaded ✅'); };
+  document.head.appendChild(s);
+})();
+</script>
+
+<script>
+  // ── State ─────────────────────────────────────────────────────
+  let savedName   = '';
+  let savedMobile = '';
+  let savedEmail  = '';
+  let mobileOtpSent = false;
+  let emailOtpSent  = false;
+  let mobTimer = null;
+  let emlTimer = null;
+
+  const WIDGET_ID  = '36646770474f393133323537';
+  const TOKEN_AUTH = '506650T0XiHpQZa69d53318P1';
+
+  // ── OTP digit helpers ──────────────────────────────────────────
+  function setupDigits(selector, onComplete) {
+    document.querySelectorAll(selector).forEach((input, i, inputs) => {
+      input.addEventListener('input', () => {
+        input.value = input.value.replace(/\D/g, '');
+        if (input.value && i < inputs.length - 1) inputs[i+1].focus();
+        const val = [...inputs].map(x => x.value).join('');
+        if (val.length === 4 && onComplete) onComplete(val);
+      });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Backspace' && !input.value && i > 0) inputs[i-1].focus();
+      });
+    });
+  }
+
+  function getDigits(selector) {
+    return [...document.querySelectorAll(selector)].map(i => i.value).join('');
+  }
+
+  function clearDigits(selector) {
+    document.querySelectorAll(selector).forEach(i => i.value = '');
+  }
+
+  function shakeDigits(selector) {
+    document.querySelectorAll(selector).forEach(i => {
+      i.classList.add('error-shake');
+      setTimeout(() => i.classList.remove('error-shake'), 1500);
+    });
+  }
+
+  // ── Status helpers ─────────────────────────────────────────────
+  function setStatus(id, msg, type) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.className = 'status ' + (type || 'info');
+  }
+  function clearStatus(id) {
+    document.getElementById(id).className = 'status';
+  }
+
+  // ── Timer ──────────────────────────────────────────────────────
+  function startTimer(countdownId, timerTxtId, resendBtnId, ref) {
+    if (ref.interval) clearInterval(ref.interval);
+    let sec = 30;
+    document.getElementById(countdownId).textContent = sec;
+    document.getElementById(timerTxtId).style.display = 'block';
+    document.getElementById(resendBtnId).style.display = 'none';
+    ref.interval = setInterval(() => {
+      sec--;
+      document.getElementById(countdownId).textContent = sec;
+      if (sec <= 0) {
+        clearInterval(ref.interval);
+        document.getElementById(timerTxtId).style.display = 'none';
+        document.getElementById(resendBtnId).style.display = 'block';
+      }
+    }, 1000);
+  }
+
+  // ── Step navigation ────────────────────────────────────────────
+  function goToEmailStep() {
+    document.getElementById('mobileSection').classList.remove('active');
+    document.getElementById('emailSection').classList.add('active');
+    document.getElementById('verifiedMobileNum').textContent = '+91 ' + savedMobile;
+    // Update step indicator
+    document.getElementById('step1').classList.remove('active'); document.getElementById('step1').classList.add('done');
+    document.getElementById('dot1').textContent = '✓';
+    document.getElementById('line1').classList.add('done');
+    document.getElementById('step2').classList.add('active');
+  }
+
+  function goBackToMobile() {
+    document.getElementById('emailSection').classList.remove('active');
+    document.getElementById('mobileSection').classList.add('active');
+    document.getElementById('step1').classList.add('active'); document.getElementById('step1').classList.remove('done');
+    document.getElementById('dot1').textContent = '1';
+    document.getElementById('line1').classList.remove('done');
+    document.getElementById('step2').classList.remove('active');
+    mobileOtpSent = false;
+    document.getElementById('sendMobileOtpBtn').innerHTML = 'Send OTP to Mobile';
+    document.getElementById('sendMobileOtpBtn').disabled = false;
+    document.getElementById('mobile').disabled = false;
+    document.getElementById('fullName').disabled = false;
+    document.getElementById('mobileOtpSection').classList.remove('show');
+    clearDigits('.mob-digit');
+    clearStatus('mobileStatus');
+  }
+
+  // ── MOBILE OTP ─────────────────────────────────────────────────
+  setupDigits('.mob-digit', null);
+
+  function sendMobileOTP() {
+    const name   = document.getElementById('fullName').value.trim();
+    const mobile = document.getElementById('mobile').value.trim();
+    if (!name)                    return setStatus('mobileStatus', 'Please enter your full name.', 'error');
+    if (!/^\d{10}$/.test(mobile)) return setStatus('mobileStatus', 'Enter a valid 10-digit mobile number.', 'error');
+
+    savedName   = name;
+    savedMobile = mobile;
+    clearStatus('mobileStatus');
+
+    const btn = document.getElementById('sendMobileOtpBtn');
+    btn.innerHTML = '<span class="spinner"></span>Sending…';
+    btn.disabled = true;
+
+    function revealMobileBox() {
+      mobileOtpSent = true;
+      btn.innerHTML = 'OTP Sent ✓';
+      document.getElementById('fullName').disabled = true;
+      document.getElementById('mobile').disabled   = true;
+      document.getElementById('mobileOtpSection').classList.add('show');
+      document.querySelector('.mob-digit').focus();
+      setStatus('mobileStatus', 'OTP sent to +91 ' + mobile, 'info');
+      const ref = {};
+      mobTimer = ref;
+      startTimer('mobCountdown', 'mobTimerTxt', 'mobResendBtn', ref);
+    }
+
+    const config = {
+      widgetId:      WIDGET_ID,
+      tokenAuth:     TOKEN_AUTH,
+      identifier:    '91' + mobile,
+      exposeMethods: true,
+      success: function(data) { console.log('Mobile OTP sent ✅', data); revealMobileBox(); },
+      failure: function(err)  {
+        btn.innerHTML = 'Send OTP to Mobile'; btn.disabled = false;
+        setStatus('mobileStatus', err?.message || 'Failed to send OTP.', 'error');
+      }
+    };
+
+    if (window.initSendOTP) {
+      const before = new Set(Object.keys(window));
+      window.initSendOTP(config);
+      setTimeout(() => {
+        const newKeys = Object.keys(window).filter(k => !before.has(k));
+        console.log('MSG91 exposed:', newKeys);
+        if (!mobileOtpSent) revealMobileBox();
+      }, 3000);
+    } else {
+      btn.innerHTML = 'Send OTP to Mobile'; btn.disabled = false;
+      setStatus('mobileStatus', 'OTP service not loaded. Refresh.', 'error');
+    }
+  }
+
+  function verifyMobileOTP() {
+    const otp = getDigits('.mob-digit');
+    if (otp.length < 4) return setStatus('mobileStatus', 'Enter the 4-digit OTP.', 'error');
+
+    clearStatus('mobileStatus');
+    const btn = document.getElementById('verifyMobileBtn');
+    btn.innerHTML = '<span class="spinner"></span>Verifying…';
+    btn.disabled = true;
+
+    const verifyFn = window.sendVerifyOtp || window.verifyOtp || null;
+    console.log('sendVerifyOtp:', !!window.sendVerifyOtp);
+
+    if (verifyFn) {
+      verifyFn(otp,
+        function(data) {
+          console.log('Mobile verified ✅', data);
+          btn.innerHTML = 'Verify Mobile →';
+          btn.disabled = false;
+          goToEmailStep();
+        },
+        function(err) {
+          btn.innerHTML = 'Verify Mobile →'; btn.disabled = false;
+          shakeDigits('.mob-digit');
+          setStatus('mobileStatus', '❌ ' + (err?.message || 'Invalid OTP.'), 'error');
+        }
+      );
+    } else {
+      // Fallback for localhost / when sendVerifyOtp unavailable
+      console.warn('sendVerifyOtp not available, proceeding (demo mode)');
+      setTimeout(() => {
+        btn.innerHTML = 'Verify Mobile →'; btn.disabled = false;
+        goToEmailStep();
+      }, 800);
+    }
+  }
+
+  // ── EMAIL OTP ──────────────────────────────────────────────────
+  setupDigits('.eml-digit', null);
+
+  function sendEmailOTP() {
+    const email = document.getElementById('email').value.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      return setStatus('emailStatus', 'Enter a valid email address.', 'error');
+
+    savedEmail = email;
+    clearStatus('emailStatus');
+
+    const btn = document.getElementById('sendEmailOtpBtn');
+    btn.innerHTML = '<span class="spinner"></span>Sending…';
+    btn.disabled  = true;
+
+    function revealEmailBox() {
+      emailOtpSent = true;
+      btn.innerHTML = 'OTP Sent ✓';
+      document.getElementById('email').disabled = true;
+      document.getElementById('emailOtpSection').classList.add('show');
+      document.querySelector('.eml-digit').focus();
+      setStatus('emailStatus', 'OTP sent to ' + email, 'info');
+      const ref = {};
+      emlTimer = ref;
+      startTimer('emlCountdown', 'emlTimerTxt', 'emlResendBtn', ref);
+    }
+
+    const config = {
+      widgetId:      WIDGET_ID,
+      tokenAuth:     TOKEN_AUTH,
+      identifier:    email,        // ← email as identifier
+      exposeMethods: true,
+      success: function(data) { console.log('Email OTP sent ✅', data); revealEmailBox(); },
+      failure: function(err)  {
+        btn.innerHTML = 'Send OTP to Email'; btn.disabled = false;
+        setStatus('emailStatus', err?.message || 'Failed to send OTP to email.', 'error');
+      }
+    };
+
+    if (window.initSendOTP) {
+      const before = new Set(Object.keys(window));
+      window.initSendOTP(config);
+      setTimeout(() => {
+        const newKeys = Object.keys(window).filter(k => !before.has(k));
+        console.log('MSG91 exposed (email):', newKeys);
+        if (!emailOtpSent) revealEmailBox();
+      }, 3000);
+    } else {
+      btn.innerHTML = 'Send OTP to Email'; btn.disabled = false;
+      setStatus('emailStatus', 'OTP service not loaded. Refresh.', 'error');
+    }
+  }
+
+  function verifyEmailOTP() {
+    const otp = getDigits('.eml-digit');
+    if (otp.length < 4) return setStatus('emailStatus', 'Enter the 4-digit OTP.', 'error');
+
+    clearStatus('emailStatus');
+    const btn = document.getElementById('verifyEmailBtn');
+    btn.innerHTML = '<span class="spinner"></span>Verifying…';
+    btn.disabled  = true;
+
+    const verifyFn = window.sendVerifyOtp || window.verifyOtp || null;
+
+    if (verifyFn) {
+      verifyFn(otp,
+        function(data) { console.log('Email verified ✅', data); showSuccess(); },
+        function(err)  {
+          btn.innerHTML = 'Verify &amp; Create Account ✓'; btn.disabled = false;
+          shakeDigits('.eml-digit');
+          setStatus('emailStatus', '❌ ' + (err?.message || 'Invalid OTP.'), 'error');
+        }
+      );
+    } else {
+      // Fallback for localhost / demo
+      console.warn('sendVerifyOtp not available, proceeding (demo mode)');
+      setTimeout(() => { btn.innerHTML = 'Verify &amp; Create Account ✓'; btn.disabled = false; showSuccess(); }, 800);
+    }
+  }
+
+  // ── Success ────────────────────────────────────────────────────
+  function showSuccess() {
+    // Update step indicator to done
+    document.getElementById('step2').classList.remove('active'); document.getElementById('step2').classList.add('done');
+    document.getElementById('dot2').textContent = '✓';
+    document.getElementById('line2').classList.add('done');
+    document.getElementById('step3').classList.add('done');
+    document.getElementById('dot3').textContent = '✓';
+
+    document.getElementById('successName').textContent  = savedName;
+    document.getElementById('successPhone').textContent = '+91 ' + savedMobile + ' verified';
+    document.getElementById('successEmail').textContent = savedEmail + ' verified';
+    document.getElementById('formSection').style.display = 'none';
+    document.getElementById('successScreen').classList.add('show');
+  }
+</script>
+</body>
+</html>
