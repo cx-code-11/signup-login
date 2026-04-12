@@ -701,7 +701,7 @@
       });
       const data = await res.json();
       console.log('[WhatsApp]', data);
-      if (data.type === 'success' || data.message === 'success') {
+      if (data.type === 'success' || data.message === 'success' || (data.status === 'success' && !data.hasError)) {
         waEl.classList.replace('sending', 'sent');
         statusEl.className = 'notif-status sent';
         statusEl.textContent = '✓ Sent';
