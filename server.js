@@ -52,7 +52,7 @@ app.post('/api/notify/whatsapp', async (req, res) => {
           template: {
             name: 'test',                      // ← your approved template name
             language: { code: 'en_US', policy: 'deterministic' },
-            namespace: null,
+            namespace: '493e3808_1001_45a2_92f1_183668e7219a',
             to_and_components: [{
               to: ['91' + mobile],
               components: {
