@@ -689,136 +689,75 @@
     sendWelcomeEmail();
   }
 
-  // ── Welcome WhatsApp via MSG91 WhatsApp API ───────────────────
+  // ── Welcome WhatsApp ───────────────────────────────────────
   async function sendWelcomeWhatsApp() {
     const waEl     = document.getElementById('notifWA');
     const statusEl = document.getElementById('notifWAStatus');
-
     try {
-      const res = await fetch('https://api.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk/', {
+      const res  = await fetch('/api/notify/whatsapp', {
         method: 'POST',
-        headers: {
-          'authkey': '506650AvGhzLnfiK0i69d53410P1',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          integrated_number: '15559327752',
-          content_type: 'template',
-          payload: {
-            messaging_product: 'whatsapp',
-            type: 'template',
-            template: {
-              name: 'test',                     // ← your template name
-              language: {
-                code: 'en_US',
-                policy: 'deterministic'
-              },
-              namespace: null,
-              to_and_components: [
-                {
-                  to: [ '91' + savedMobile ],   // recipient mobile
-                  components: {
-                    body_1: {
-                      type: 'text',
-                      value: savedName           // {{1}} = name
-                    }
-                  }
-                }
-              ]
-            }
-          }
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mobile: savedMobile, name: savedName })
       });
       const data = await res.json();
-      console.log('WhatsApp response:', data);
-
+      console.log('[WhatsApp]', data);
       if (data.type === 'success' || data.message === 'success') {
         waEl.classList.replace('sending', 'sent');
         statusEl.className = 'notif-status sent';
         statusEl.textContent = '✓ Sent';
-      } else {
-        throw new Error(data.message || JSON.stringify(data));
-      }
+      } else { throw new Error(data.message || JSON.stringify(data)); }
     } catch (e) {
-      console.warn('WhatsApp error:', e.message);
       waEl.classList.replace('sending', 'failed');
       statusEl.className = 'notif-status failed';
-      statusEl.textContent = '✗ ' + (e.message.includes('fetch') ? 'Need backend' : e.message);
+      statusEl.textContent = '✗ ' + e.message;
     }
   }
 
-  // ── Welcome SMS via MSG91 Flow API ────────────────────────────
+  // ── Welcome SMS ───────────────────────────────────────────────
   async function sendWelcomeSMS() {
-    const smsEl     = document.getElementById('notifSMS');
-    const statusEl  = document.getElementById('notifSMSStatus');
-
+    const smsEl    = document.getElementById('notifSMS');
+    const statusEl = document.getElementById('notifSMSStatus');
     try {
-      const res = await fetch('https://api.msg91.com/api/v5/flow/', {
+      const res  = await fetch('/api/notify/sms', {
         method: 'POST',
-        headers: {
-          'authkey': '506650AvGhzLnfiK0i69d53410P1',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          template_id: 'YOUR_SMS_TEMPLATE_ID',   // ← set in MSG91 Flow
-          short_url: '0',
-          mobiles: '91' + savedMobile,
-          name: savedName
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mobile: savedMobile, name: savedName })
       });
       const data = await res.json();
-      console.log('Welcome SMS response:', data);
-
+      console.log('[SMS]', data);
       if (data.type === 'success') {
         smsEl.classList.replace('sending', 'sent');
         statusEl.className = 'notif-status sent';
         statusEl.textContent = '✓ Sent';
-      } else {
-        throw new Error(data.message || 'Failed');
-      }
+      } else { throw new Error(data.message || JSON.stringify(data)); }
     } catch (e) {
-      console.warn('SMS notification error:', e.message);
       smsEl.classList.replace('sending', 'failed');
       statusEl.className = 'notif-status failed';
-      statusEl.textContent = '✗ ' + (e.message.includes('fetch') ? 'Need backend' : e.message);
+      statusEl.textContent = '✗ ' + e.message;
     }
   }
 
-  // ── Welcome Email via MSG91 Email API ────────────────────────
+  // ── Welcome Email ────────────────────────────────────────────
   async function sendWelcomeEmail() {
     const emlEl    = document.getElementById('notifEmail');
     const statusEl = document.getElementById('notifEmailStatus');
-
     try {
-      const res = await fetch('https://api.msg91.com/api/v5/email/send', {
+      const res  = await fetch('/api/notify/email', {
         method: 'POST',
-        headers: {
-          'authkey': '506650AvGhzLnfiK0i69d53410P1',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          recipients: [{ to: [{ email: savedEmail, name: savedName }] }],
-          from: { email: 'no-reply@yourdomain.com', name: 'Your App' },
-          domain: 'yourdomain.com',
-          template_id: 'YOUR_EMAIL_TEMPLATE_ID',   // ← set in MSG91 Email
-          subject: 'Account Created Successfully!'
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: savedEmail, name: savedName })
       });
       const data = await res.json();
-      console.log('Welcome Email response:', data);
-
+      console.log('[Email]', data);
       if (data.message === 'success' || data.status === 'success') {
         emlEl.classList.replace('sending', 'sent');
         statusEl.className = 'notif-status sent';
         statusEl.textContent = '✓ Sent';
-      } else {
-        throw new Error(data.message || 'Failed');
-      }
+      } else { throw new Error(data.message || JSON.stringify(data)); }
     } catch (e) {
-      console.warn('Email notification error:', e.message);
       emlEl.classList.replace('sending', 'failed');
       statusEl.className = 'notif-status failed';
-      statusEl.textContent = '✗ ' + (e.message.includes('fetch') ? 'Need backend' : e.message);
+      statusEl.textContent = '✗ ' + e.message;
     }
   }
 </script>
