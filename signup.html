@@ -358,6 +358,14 @@
         </div>
         <div class="notif-status sending" id="notifSMSStatus"><span class="spinner" style="width:12px;height:12px;margin:0;"></span></div>
       </div>
+      <div class="notif-item sending" id="notifWA">
+        <div class="notif-icon">💬</div>
+        <div class="notif-info">
+          <div class="notif-title">WhatsApp Confirmation</div>
+          <div class="notif-sub" id="notifWASub">Sending to +91 ...</div>
+        </div>
+        <div class="notif-status sending" id="notifWAStatus"><span class="spinner" style="width:12px;height:12px;margin:0;"></span></div>
+      </div>
       <div class="notif-item sending" id="notifEmail">
         <div class="notif-icon">✉️</div>
         <div class="notif-info">
@@ -669,6 +677,7 @@
 
     // Pre-fill notification sub-labels
     document.getElementById('notifSMSSub').textContent   = 'Sending to +91 ' + savedMobile;
+    document.getElementById('notifWASub').textContent    = 'Sending to +91 ' + savedMobile;
     document.getElementById('notifEmailSub').textContent = 'Sending to ' + savedEmail;
 
     document.getElementById('formSection').style.display = 'none';
@@ -676,7 +685,59 @@
 
     // Send welcome notifications
     sendWelcomeSMS();
+    sendWelcomeWhatsApp();
     sendWelcomeEmail();
+  }
+
+  // ── Welcome WhatsApp via MSG91 WhatsApp API ───────────────────
+  async function sendWelcomeWhatsApp() {
+    const waEl     = document.getElementById('notifWA');
+    const statusEl = document.getElementById('notifWAStatus');
+
+    try {
+      const res = await fetch('https://api.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk/', {
+        method: 'POST',
+        headers: {
+          'authkey': '506650AvGhzLnfiK0i69d53410P1',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          integrated_number: 'YOUR_WHATSAPP_BUSINESS_NUMBER', // e.g. 919876543210
+          content_type: 'template',
+          payload: {
+            to: '91' + savedMobile,
+            type: 'template',
+            template: {
+              name: 'YOUR_WA_TEMPLATE_NAME',  // e.g. account_created
+              language: { code: 'en' },
+              components: [
+                {
+                  type: 'body',
+                  parameters: [
+                    { type: 'text', text: savedName }  // {{1}} = name
+                  ]
+                }
+              ]
+            }
+          }
+        })
+      });
+      const data = await res.json();
+      console.log('WhatsApp response:', data);
+
+      if (data.type === 'success' || data.message === 'success') {
+        waEl.classList.replace('sending', 'sent');
+        statusEl.className = 'notif-status sent';
+        statusEl.textContent = '✓ Sent';
+      } else {
+        throw new Error(data.message || 'Failed');
+      }
+    } catch (e) {
+      console.warn('WhatsApp notification error:', e.message);
+      waEl.classList.replace('sending', 'failed');
+      statusEl.className = 'notif-status failed';
+      statusEl.textContent = '✗ ' + (e.message.includes('fetch') ? 'Need backend' : e.message);
+    }
   }
 
   // ── Welcome SMS via MSG91 Flow API ────────────────────────────
